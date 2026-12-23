@@ -23,8 +23,11 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install build tools
+        run: brew install xcodegen cmake
+
+      - name: Build MediaRemote Adapter helper
+        run: ./Scripts/prepare-mediaremote-adapter.sh
 
       - name: Generate Xcode project
         run: xcodegen generate
