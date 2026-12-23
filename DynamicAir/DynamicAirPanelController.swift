@@ -14,6 +14,7 @@ final class DynamicAirPanelController {
     private let compactSize = NSSize(width: 196, height: 46)
     private let expandedSize = NSSize(width: 352, height: 166)
     private var collapseWorkItem: DispatchWorkItem?
+    private var isHovering = false
     private var screenObserver: NSObjectProtocol?
 
     init() {
@@ -94,6 +95,7 @@ final class DynamicAirPanelController {
         state.isPinned.toggle()
         if state.isPinned {
             cancelCollapse()
+            show()
             setExpanded(true)
         } else {
             scheduleCollapse()
@@ -101,6 +103,7 @@ final class DynamicAirPanelController {
     }
 
     private func handleHover(_ hovering: Bool) {
+        isHovering = hovering
         if hovering {
             cancelCollapse()
             if !state.isExpanded {
@@ -113,7 +116,7 @@ final class DynamicAirPanelController {
 
     private func scheduleCollapse() {
         cancelCollapse()
-        guard !state.isPinned else { return }
+        guard !state.isPinned, !isHovering else { return }
 
         let work = DispatchWorkItem { [weak self] in
             guard let self, !self.state.isPinned else { return }
