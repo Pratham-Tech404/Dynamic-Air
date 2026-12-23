@@ -25,5 +25,6 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: "Dynamic Air"
         INFOPLIST_KEY_NSHighResolutionCapable: YES
         INFOPLIST_KEY_NSAppleEventsUsageDescription: "Dynamic Air uses Music or Spotify automation to display and control playback when you choose the Music activity."
+        INFOPLIST_KEY_NSAccessibilityUsageDescription: "Dynamic Air can inspect currently visible Notification Center banners when you explicitly enable notification mirroring."
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGNING_ALLOWED: NO
