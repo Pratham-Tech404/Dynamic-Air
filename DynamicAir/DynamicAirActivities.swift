@@ -16,6 +16,7 @@ final class MusicActivity: ObservableObject {
     @Published private(set) var nowPlaying: NowPlaying?
     @Published private(set) var statusMessage = "Checking Music and Spotify…"
     private var pollTimer: Timer?
+    private let privateMediaRemote = DynamicAirPrivateMediaRemote()
 
     init() {
         refresh()
@@ -25,19 +26,27 @@ final class MusicActivity: ObservableObject {
     }
 
     func refresh() {
-        query(app: "Music") { [weak self] result in
+        privateMediaRemote.fetchNowPlaying { [weak self] result in
             guard let self else { return }
             if let result {
                 self.nowPlaying = result
-                self.statusMessage = "Connected to Music"
+                self.statusMessage = "System media session"
                 return
             }
-            self.query(app: "Spotify") { [weak self] result in
+            self.query(app: "Music") { [weak self] result in
                 guard let self else { return }
-                self.nowPlaying = result
-                self.statusMessage = result == nil
-                    ? "Open Music or Spotify to show playback"
-                    : "Connected to Spotify"
+                if let result {
+                    self.nowPlaying = result
+                    self.statusMessage = "Connected to Music"
+                    return
+                }
+                self.query(app: "Spotify") { [weak self] result in
+                    guard let self else { return }
+                    self.nowPlaying = result
+                    self.statusMessage = result == nil
+                        ? "Open a supported player to show playback"
+                        : "Connected to Spotify"
+                }
             }
         }
     }
