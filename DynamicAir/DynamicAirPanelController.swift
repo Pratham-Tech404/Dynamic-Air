@@ -36,6 +36,7 @@ final class DynamicAirPanelController {
         panel.isMovable = false
         panel.isMovableByWindowBackground = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        downloads.restoreFolder()
         panel.contentView = NSHostingView(
             rootView: DynamicAirView(
                 state: state,
