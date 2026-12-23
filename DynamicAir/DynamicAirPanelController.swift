@@ -11,42 +11,36 @@ final class DynamicAirPanel: NSPanel {
 final class DynamicAirPanelController {
     private let panel: DynamicAirPanel
     private let state = DynamicAirState()
-    private let compactSize = NSSize(width: 196, height: 46)
-    private let expandedSize = NSSize(width: 352, height: 166)
+    private let compactSize = NSSize(width: 178, height: 38)
+    private let expandedSize = NSSize(width: 390, height: 224)
     private var collapseWorkItem: DispatchWorkItem?
     private var isHovering = false
     private var screenObserver: NSObjectProtocol?
 
     init() {
         panel = DynamicAirPanel(
-            contentRect: NSRect(origin: .zero, size: NSSize(width: 196, height: 46)),
+            contentRect: NSRect(origin: .zero, size: NSSize(width: 178, height: 38)),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-
         panel.isFloatingPanel = true
         panel.level = .statusBar
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isMovable = false
         panel.isMovableByWindowBackground = false
-        panel.animationBehavior = .utilityWindow
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.contentView = NSHostingView(
             rootView: DynamicAirView(
                 state: state,
-                onHoverChanged: { [weak self] hovering in
-                    self?.handleHover(hovering)
-                },
-                onPinToggle: { [weak self] in
-                    self?.togglePin()
-                }
+                onHoverChanged: { [weak self] in self?.handleHover($0) },
+                onExpansionToggle: { [weak self] in self?.toggleExpanded() },
+                onPinToggle: { [weak self] in self?.togglePin() }
             )
         )
-
         positionPanel(size: compactSize)
 
         screenObserver = NotificationCenter.default.addObserver(
@@ -56,16 +50,13 @@ final class DynamicAirPanelController {
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
-                let size = self.state.isExpanded ? self.expandedSize : self.compactSize
-                self.positionPanel(size: size)
+                self.positionPanel(size: self.state.isExpanded ? self.expandedSize : self.compactSize)
             }
         }
     }
 
     deinit {
-        if let screenObserver {
-            NotificationCenter.default.removeObserver(screenObserver)
-        }
+        if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
     }
 
     func show() {
@@ -78,16 +69,11 @@ final class DynamicAirPanelController {
         panel.orderOut(nil)
     }
 
-    func toggleVisibility() {
-        state.isVisible ? hide() : show()
-    }
+    func toggleVisibility() { state.isVisible ? hide() : show() }
 
-    func toggle() {
-        if state.isExpanded {
-            setExpanded(false)
-        } else {
-            setExpanded(true)
-        }
+    func toggleExpanded() {
+        cancelCollapse()
+        setExpanded(!state.isExpanded)
         panel.orderFrontRegardless()
     }
 
@@ -97,7 +83,7 @@ final class DynamicAirPanelController {
             cancelCollapse()
             show()
             setExpanded(true)
-        } else {
+        } else if !isHovering {
             scheduleCollapse()
         }
     }
@@ -106,9 +92,7 @@ final class DynamicAirPanelController {
         isHovering = hovering
         if hovering {
             cancelCollapse()
-            if !state.isExpanded {
-                setExpanded(true)
-            }
+            if !state.isExpanded { setExpanded(true) }
         } else {
             scheduleCollapse()
         }
@@ -117,13 +101,12 @@ final class DynamicAirPanelController {
     private func scheduleCollapse() {
         cancelCollapse()
         guard !state.isPinned, !isHovering else { return }
-
         let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.state.isPinned else { return }
+            guard let self, !self.state.isPinned, !self.isHovering else { return }
             self.setExpanded(false)
         }
         collapseWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65, execute: work)
     }
 
     private func cancelCollapse() {
@@ -134,10 +117,9 @@ final class DynamicAirPanelController {
     private func setExpanded(_ expanded: Bool) {
         guard state.isExpanded != expanded else { return }
         state.isExpanded = expanded
-
         let size = expanded ? expandedSize : compactSize
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.24
+            context.duration = 0.30
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             panel.animator().setFrame(frame(for: size), display: true)
         }
@@ -152,16 +134,65 @@ final class DynamicAirPanelController {
         let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
             ?? NSScreen.main
             ?? NSScreen.screens.first
-        let screenFrame = screen?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let x = screenFrame.midX - size.width / 2
-        let y = screenFrame.maxY - size.height - 7
-        return NSRect(x: x, y: y, width: size.width, height: size.height)
+        let bounds = screen?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        return NSRect(
+            x: bounds.midX - size.width / 2,
+            y: bounds.maxY - size.height - 2,
+            width: size.width,
+            height: size.height
+        )
     }
 }
 
 @MainActor
 final class DynamicAirState: ObservableObject {
+    enum Activity: String, CaseIterable, Identifiable {
+        case timer = "Timer"
+        case calendar = "Calendar"
+        var id: String { rawValue }
+        var symbol: String {
+            switch self {
+            case .timer: return "timer"
+            case .calendar: return "calendar"
+            }
+        }
+    }
+
     @Published var isExpanded = false
     @Published var isPinned = false
     @Published var isVisible = true
+    @Published var selectedActivity: Activity = .timer
+    @Published var timerEndDate: Date?
+    @Published var pausedTimerRemaining: TimeInterval = 300
+    @Published var isTimerRunning = false
+
+    func remainingTime(at date: Date = .now) -> TimeInterval {
+        guard isTimerRunning, let timerEndDate else { return pausedTimerRemaining }
+        return max(0, timerEndDate.timeIntervalSince(date))
+    }
+
+    func startTimer() {
+        guard pausedTimerRemaining > 0 else { return }
+        timerEndDate = Date.now.addingTimeInterval(pausedTimerRemaining)
+        isTimerRunning = true
+    }
+
+    func pauseTimer() {
+        pausedTimerRemaining = remainingTime()
+        timerEndDate = nil
+        isTimerRunning = false
+    }
+
+    func resetTimer(to seconds: TimeInterval = 300) {
+        timerEndDate = nil
+        pausedTimerRemaining = seconds
+        isTimerRunning = false
+    }
+
+    func synchroniseTimer(at date: Date) {
+        guard isTimerRunning, remainingTime(at: date) <= 0 else { return }
+        timerEndDate = nil
+        pausedTimerRemaining = 0
+        isTimerRunning = false
+    }
 }
