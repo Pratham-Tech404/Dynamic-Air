@@ -17,8 +17,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install build tools
+        run: brew install xcodegen cmake
+
+      - name: Build MediaRemote Adapter helper
+        run: ./Scripts/prepare-mediaremote-adapter.sh
 
       - name: Generate Xcode project
         run: xcodegen generate
