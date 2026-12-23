@@ -21,7 +21,7 @@ jobs:
         run: brew install xcodegen cmake
 
       - name: Build MediaRemote Adapter helper
-        run: ./Scripts/prepare-mediaremote-adapter.sh
+        run: bash Scripts/prepare-mediaremote-adapter.sh
 
       - name: Generate Xcode project
         run: xcodegen generate
