@@ -7,6 +7,7 @@ struct DynamicAirView: View {
     @ObservedObject var music: MusicActivity
     @ObservedObject var downloads: DownloadActivity
     @ObservedObject var alerts: AlertActivity
+    @ObservedObject var notificationMirror: NotificationMirrorActivity
     let onHoverChanged: (Bool) -> Void
     let onExpansionToggle: () -> Void
     let onPinToggle: () -> Void
@@ -327,35 +328,51 @@ struct DynamicAirView: View {
     private var alertsActivity: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Dynamic Air alerts")
+                Text("Notification mirror")
                     .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
                 Spacer()
-                Button("Enable macOS alerts") { alerts.requestPermission() }
-                    .font(.system(size: 8, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
-                    .buttonStyle(.plain)
-                Button("Clear") { alerts.clear() }
-                    .font(.system(size: 8, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-                    .buttonStyle(.plain)
+                Button(notificationMirror.isEnabled ? "Stop" : "Enable") {
+                    notificationMirror.toggle()
+                }
+                .font(.system(size: 8, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                .buttonStyle(.plain)
+                Button("Clear") {
+                    notificationMirror.clear()
+                    alerts.clear()
+                }
+                .font(.system(size: 8, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                .buttonStyle(.plain)
             }
-            if alerts.alerts.isEmpty {
-                Text("No alerts yet. Timer completions and detected download completions appear here.")
-                    .font(.system(size: 9)).foregroundStyle(.white.opacity(0.5))
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
-            } else {
-                ForEach(alerts.alerts.prefix(4)) { alert in
-                    HStack(alignment: .top, spacing: 8) {
+            Text(notificationMirror.statusMessage)
+                .font(.system(size: 8)).foregroundStyle(.white.opacity(0.52)).lineLimit(2)
+            if !notificationMirror.notifications.isEmpty {
+                ForEach(notificationMirror.notifications.prefix(3)) { item in
+                    HStack(alignment: .top, spacing: 7) {
                         Image(systemName: "bell.badge.fill").foregroundStyle(.green)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(alert.title).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
-                            Text(alert.detail).font(.system(size: 8)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
+                            Text(item.title).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                            Text(item.body.isEmpty ? item.appIdentifier : item.body)
+                                .font(.system(size: 8)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
                         }
-                        Spacer()
-                        Text(alert.date, style: .time).font(.system(size: 8)).foregroundStyle(.white.opacity(0.4))
+                        Spacer(minLength: 2)
+                        Text(item.receivedAt, style: .time)
+                            .font(.system(size: 7)).foregroundStyle(.white.opacity(0.38))
                     }
                 }
+            } else if alerts.alerts.isEmpty {
+                Text("No captured banners. Dynamic Air's own timer and download alerts remain available below.")
+                    .font(.system(size: 8)).foregroundStyle(.white.opacity(0.45)).lineLimit(2)
             }
-            Text("macOS does not provide public APIs for reading other apps' notification contents.")
-                .font(.system(size: 8)).foregroundStyle(.white.opacity(0.38)).lineLimit(2)
+            ForEach(alerts.alerts.prefix(2)) { alert in
+                HStack(spacing: 7) {
+                    Image(systemName: "bell").foregroundStyle(.white.opacity(0.5))
+                    Text(alert.title).font(.system(size: 8, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                    Spacer()
+                    Text(alert.date, style: .time).font(.system(size: 7)).foregroundStyle(.white.opacity(0.38))
+                }
+            }
+            Text("Only currently visible banners are read. Requires Accessibility permission; no notification history is accessed.")
+                .font(.system(size: 7)).foregroundStyle(.white.opacity(0.35)).lineLimit(2)
         }
     }
 
