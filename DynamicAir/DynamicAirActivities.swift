@@ -54,8 +54,8 @@ final class MusicActivity: ObservableObject {
 
     private func query(app: String, completion: @escaping (NowPlaying?) -> Void) {
         let script = """
-        if application "\\(app)" is running then
-            tell application "\\(app)"
+        if application "\(app)" is running then
+            tell application "\(app)"
                 try
                     set playbackState to (player state as string)
                     set trackName to name of current track
