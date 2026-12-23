@@ -14,7 +14,6 @@ fi
 
 mkdir -p "$BUILD_ROOT" "$VENDOR_DIR"
 rm -rf "$BUILD_ROOT"/mediaremote-adapter-*
-mkdir -f "$ARCHIVE" 2>/dev/null || true
 curl --fail --location --retry 3 --silent --show-error \
   "https://github.com/ungive/mediaremote-adapter/archive/$UPSTREAM_COMMIT.tar.gz" \
   --output "$ARCHIVE"
