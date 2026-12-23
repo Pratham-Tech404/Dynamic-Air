@@ -1,10 +1,12 @@
 import SwiftUI
 
 struct DynamicAirView: View {
+    @ObservedObject var state: DynamicAirState
     let onExpansionChanged: (Bool) -> Void
 
-    @State private var expanded = false
     @State private var isPlaying = false
+
+    private var expanded: Bool { state.isExpanded }
 
     var body: some View {
         VStack(spacing: 13) {
@@ -121,6 +123,6 @@ struct DynamicAirView: View {
 
     private func setExpanded(_ value: Bool) {
         guard expanded != value else { return }
-        expanded = value
+        state.isExpanded = value
     }
 }
