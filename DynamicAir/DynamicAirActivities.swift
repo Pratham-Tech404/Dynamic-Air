@@ -9,46 +9,46 @@ struct NowPlaying: Equatable {
     var artist: String
     var album: String
     var isPlaying: Bool
+    var artworkData: Data? = nil
 }
 
 @MainActor
 final class MusicActivity: ObservableObject {
     @Published private(set) var nowPlaying: NowPlaying?
-    @Published private(set) var statusMessage = "Checking Music and Spotify…"
+    @Published private(set) var statusMessage = "Starting MediaRemote helper…"
+
     private var pollTimer: Timer?
-    private let privateMediaRemote = DynamicAirPrivateMediaRemote()
+    private let mediaRemoteAdapter = MediaRemoteAdapterClient()
 
     init() {
-        refresh()
+        mediaRemoteAdapter.onUpdate = { [weak self] result in
+            guard let self else { return }
+            if let result {
+                self.nowPlaying = result
+                self.statusMessage = "MediaRemote · \(result.appName)"
+            } else {
+                self.queryFallback()
+            }
+        }
+        mediaRemoteAdapter.onStatus = { [weak self] message in
+            self?.statusMessage = message
+        }
+
+        mediaRemoteAdapter.start()
+        if !mediaRemoteAdapter.isRunning { queryFallback() }
+
         pollTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+            Task { @MainActor in
+                guard let self else { return }
+                self.mediaRemoteAdapter.start()
+                if !self.mediaRemoteAdapter.isRunning { self.queryFallback() }
+            }
         }
     }
 
     func refresh() {
-        privateMediaRemote.fetchNowPlaying { [weak self] result in
-            guard let self else { return }
-            if let result {
-                self.nowPlaying = result
-                self.statusMessage = "System media session"
-                return
-            }
-            self.query(app: "Music") { [weak self] result in
-                guard let self else { return }
-                if let result {
-                    self.nowPlaying = result
-                    self.statusMessage = "Connected to Music"
-                    return
-                }
-                self.query(app: "Spotify") { [weak self] result in
-                    guard let self else { return }
-                    self.nowPlaying = result
-                    self.statusMessage = result == nil
-                        ? "Open a supported player to show playback"
-                        : "Connected to Spotify"
-                }
-            }
-        }
+        mediaRemoteAdapter.start()
+        if !mediaRemoteAdapter.isRunning { queryFallback() }
     }
 
     func playPause() { send(command: "playpause") }
@@ -57,8 +57,30 @@ final class MusicActivity: ObservableObject {
 
     private func send(command: String) {
         let app = nowPlaying?.appName ?? "Music"
+        guard app == "Music" || app == "Spotify" else {
+            statusMessage = "Playback controls are available for Music and Spotify."
+            return
+        }
         runAppleScript("tell application \"\(app)\" to \(command)") { [weak self] _ in
             self?.refresh()
+        }
+    }
+
+    private func queryFallback() {
+        query(app: "Music") { [weak self] result in
+            guard let self else { return }
+            if let result {
+                self.nowPlaying = result
+                self.statusMessage = "Connected to Music · fallback"
+                return
+            }
+            self.query(app: "Spotify") { [weak self] result in
+                guard let self else { return }
+                self.nowPlaying = result
+                self.statusMessage = result == nil
+                    ? "No player detected. Helper or Music/Spotify can provide playback."
+                    : "Connected to Spotify · fallback"
+            }
         }
     }
 
@@ -106,7 +128,7 @@ final class MusicActivity: ObservableObject {
         process.arguments = ["-e", source]
         let output = Pipe()
         process.standardOutput = output
-        process.standardError = Pipe()
+        process.standardError = FileHandle.nullDevice
         process.terminationHandler = { process in
             let data = output.fileHandleForReading.readDataToEndOfFile()
             let string = String(data: data, encoding: .utf8)?
