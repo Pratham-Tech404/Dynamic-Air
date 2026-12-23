@@ -1,10 +1,9 @@
-# Dynamic-Air
+# Dynamic Air
 
-**A free, open-source macOS utility by Pratham Tech.**
+**A free, open-source macOS utility**
 
 Dynamic-Air recreates the expanding top-screen interface seen on modern laptops as a native macOS experience.
 
-The project was previously called **PT Dynamic**. It was renamed to **Dynamic-Air**; it is the same project, not a separate successor.
 
 ## Goals
 
@@ -32,10 +31,6 @@ The intended deliverable is the standalone `Dynamic-Air.app`. A ZIP archive may 
 
 Contributions, testing, and thoughtful feedback are welcome. Please open an issue before making large or architectural changes.
 
-## Project history
-
-- **PT Dynamic** — original project name.
-- **Dynamic-Air** — current name.
 
 ---
 
