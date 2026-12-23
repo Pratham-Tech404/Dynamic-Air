@@ -11,8 +11,11 @@ final class DynamicAirPanel: NSPanel {
 final class DynamicAirPanelController {
     private let panel: DynamicAirPanel
     private let state = DynamicAirState()
+    private let music = MusicActivity()
+    private let downloads = DownloadActivity()
+    private let alerts = AlertActivity()
     private let compactSize = NSSize(width: 178, height: 38)
-    private let expandedSize = NSSize(width: 390, height: 224)
+    private let expandedSize = NSSize(width: 410, height: 270)
     private var collapseWorkItem: DispatchWorkItem?
     private var isHovering = false
     private var screenObserver: NSObjectProtocol?
@@ -36,6 +39,9 @@ final class DynamicAirPanelController {
         panel.contentView = NSHostingView(
             rootView: DynamicAirView(
                 state: state,
+                music: music,
+                downloads: downloads,
+                alerts: alerts,
                 onHoverChanged: { [weak self] in self?.handleHover($0) },
                 onExpansionToggle: { [weak self] in self?.toggleExpanded() },
                 onPinToggle: { [weak self] in self?.togglePin() }
@@ -148,12 +154,18 @@ final class DynamicAirPanelController {
 final class DynamicAirState: ObservableObject {
     enum Activity: String, CaseIterable, Identifiable {
         case timer = "Timer"
-        case calendar = "Calendar"
+        case calendar = "Date"
+        case music = "Music"
+        case downloads = "Files"
+        case alerts = "Alerts"
         var id: String { rawValue }
         var symbol: String {
             switch self {
             case .timer: return "timer"
             case .calendar: return "calendar"
+            case .music: return "waveform"
+            case .downloads: return "arrow.down.circle"
+            case .alerts: return "bell"
             }
         }
     }
