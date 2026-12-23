@@ -1,36 +1,68 @@
 # Dynamic Air
 
-**A free, open-source macOS utility**
+**A free, open-source native macOS utility.**
 
-Dynamic-Air recreates the expanding top-screen interface seen on modern laptops as a native macOS experience.
+Dynamic Air recreates an expanding top-screen interface as a lightweight macOS experience, using SwiftUI for its interface and AppKit for its floating panel.
 
+## Current implementation
 
-## Goals
+- Native SwiftUI interface hosted in an AppKit `NSPanel`.
+- Compact top-centred pill with a live clock.
+- Animated expansion and collapse.
+- Hover and click interactions.
+- Menu-bar item to toggle the panel.
+- Designed to work independently of a physical display notch.
 
-- Recreate the compact-to-expanded top-screen interaction with fluid animation.
-- Work on both MacBook Air and MacBook Pro.
-- Avoid depending on a physical display notch, so the experience is not limited to one Mac model.
-- Ship as a standalone `Dynamic-Air.app`, rather than requiring a disk-image installer.
-- Remain free and open source. Dynamic-Air is a community utility, not a commercial product.
+The expanded media controls are currently a UI prototype. The play/pause button changes its visual state only; it is not connected to a music player yet.
 
-## Platform and implementation
+## Requirements
 
-The project is being developed for macOS with native Apple technologies. The intended implementation uses SwiftUI for the interface and AppKit where lower-level window behavior is needed.
+- macOS 13 Ventura or later
+- Xcode 15 or later
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
-This is an independent recreation. It does not use or claim access to Apple's private implementation or internal APIs.
+## Build
 
-## Project status
+Install XcodeGen if it is not already installed:
 
-**In development.** The repository is being established and implementation details will be documented as they become available. Features should not be considered complete until they are implemented and tested.
+```sh
+brew install xcodegen
+```
+
+Generate and open the Xcode project:
+
+```sh
+xcodegen generate
+open DynamicAir.xcodeproj
+```
+
+Select the **DynamicAir** scheme and run it. The app runs as a menu-bar utility, without a Dock icon.
+
+## Project structure
+
+```text
+Dynamic-Air/
+├── DynamicAir/
+│   ├── DynamicAirApp.swift
+│   ├── DynamicAirPanelController.swift
+│   └── DynamicAirView.swift
+├── project.yml
+└── README.md
+```
+
+## Design and implementation notes
+
+Dynamic Air is an independent recreation. It does not use or claim access to Apple's private implementation or internal APIs. The app uses public SwiftUI and AppKit APIs.
+
+The current panel is positioned relative to the primary screen. Multi-display placement, notch-aware positioning, accessibility settings, media-session integration, and polished lifecycle behavior remain future work.
 
 ## Distribution
 
-The intended deliverable is the standalone `Dynamic-Air.app`. A ZIP archive may be used to distribute the app. A DMG installer is not the project's target distribution format.
+The intended deliverable is a standalone `Dynamic Air.app`. A ZIP archive may be used to distribute the app. A DMG installer is not the project's target distribution format.
 
 ## Contributing
 
 Contributions, testing, and thoughtful feedback are welcome. Please open an issue before making large or architectural changes.
-
 
 ---
 
