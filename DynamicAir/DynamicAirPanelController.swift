@@ -152,10 +152,13 @@ final class DynamicAirPanelController {
         let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
             ?? NSScreen.main
             ?? NSScreen.screens.first
-        let bounds = screen?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        guard let screen else {
+            return NSRect(x: 631, y: 860, width: size.width, height: size.height)
+        }
+        let anchor = DynamicAirDisplayGeometry.anchor(for: screen)
         return NSRect(
-            x: bounds.midX - size.width / 2,
-            y: bounds.maxY - size.height - 2,
+            x: anchor.centerX - size.width / 2,
+            y: anchor.topY - size.height - 2,
             width: size.width,
             height: size.height
         )
