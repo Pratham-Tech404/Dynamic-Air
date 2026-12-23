@@ -11,12 +11,14 @@ final class DynamicAirPanel: NSPanel {
 final class DynamicAirPanelController {
     private let panel: DynamicAirPanel
     private let state = DynamicAirState()
-    private let compactSize = NSSize(width: 190, height: 44)
-    private let expandedSize = NSSize(width: 360, height: 154)
+    private let compactSize = NSSize(width: 196, height: 46)
+    private let expandedSize = NSSize(width: 352, height: 166)
+    private var collapseWorkItem: DispatchWorkItem?
+    private var screenObserver: NSObjectProtocol?
 
     init() {
         panel = DynamicAirPanel(
-            contentRect: NSRect(origin: .zero, size: NSSize(width: 190, height: 44)),
+            contentRect: NSRect(origin: .zero, size: NSSize(width: 196, height: 46)),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -26,26 +28,104 @@ final class DynamicAirPanelController {
         panel.level = .statusBar
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = false
+        panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.isMovable = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.isMovableByWindowBackground = false
+        panel.animationBehavior = .utilityWindow
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.contentView = NSHostingView(
-            rootView: DynamicAirView(state: state) { [weak self] expanded in
-                self?.setExpanded(expanded)
-            }
+            rootView: DynamicAirView(
+                state: state,
+                onHoverChanged: { [weak self] hovering in
+                    self?.handleHover(hovering)
+                },
+                onPinToggle: { [weak self] in
+                    self?.togglePin()
+                }
+            )
         )
 
         positionPanel(size: compactSize)
+
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let size = self.state.isExpanded ? self.expandedSize : self.compactSize
+                self.positionPanel(size: size)
+            }
+        }
+    }
+
+    deinit {
+        if let screenObserver {
+            NotificationCenter.default.removeObserver(screenObserver)
+        }
     }
 
     func show() {
+        state.isVisible = true
         panel.orderFrontRegardless()
     }
 
+    func hide() {
+        state.isVisible = false
+        panel.orderOut(nil)
+    }
+
+    func toggleVisibility() {
+        state.isVisible ? hide() : show()
+    }
+
     func toggle() {
-        setExpanded(!state.isExpanded)
+        if state.isExpanded {
+            setExpanded(false)
+        } else {
+            setExpanded(true)
+        }
         panel.orderFrontRegardless()
+    }
+
+    func togglePin() {
+        state.isPinned.toggle()
+        if state.isPinned {
+            cancelCollapse()
+            setExpanded(true)
+        } else {
+            scheduleCollapse()
+        }
+    }
+
+    private func handleHover(_ hovering: Bool) {
+        if hovering {
+            cancelCollapse()
+            if !state.isExpanded {
+                setExpanded(true)
+            }
+        } else {
+            scheduleCollapse()
+        }
+    }
+
+    private func scheduleCollapse() {
+        cancelCollapse()
+        guard !state.isPinned else { return }
+
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.state.isPinned else { return }
+            self.setExpanded(false)
+        }
+        collapseWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: work)
+    }
+
+    private func cancelCollapse() {
+        collapseWorkItem?.cancel()
+        collapseWorkItem = nil
     }
 
     private func setExpanded(_ expanded: Bool) {
@@ -54,7 +134,7 @@ final class DynamicAirPanelController {
 
         let size = expanded ? expandedSize : compactSize
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.22
+            context.duration = 0.24
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             panel.animator().setFrame(frame(for: size), display: true)
         }
@@ -65,7 +145,10 @@ final class DynamicAirPanelController {
     }
 
     private func frame(for size: NSSize) -> NSRect {
-        let screen = NSScreen.main ?? NSScreen.screens.first
+        let pointer = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
         let screenFrame = screen?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let x = screenFrame.midX - size.width / 2
         let y = screenFrame.maxY - size.height - 7
@@ -73,6 +156,9 @@ final class DynamicAirPanelController {
     }
 }
 
+@MainActor
 final class DynamicAirState: ObservableObject {
     @Published var isExpanded = false
+    @Published var isPinned = false
+    @Published var isVisible = true
 }
