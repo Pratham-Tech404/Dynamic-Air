@@ -14,6 +14,7 @@ final class DynamicAirPanelController {
     private let music = MusicActivity()
     private let downloads = DownloadActivity()
     private let alerts = AlertActivity()
+    private let notificationMirror = NotificationMirrorActivity()
     private let compactSize = NSSize(width: 178, height: 38)
     private let expandedSize = NSSize(width: 410, height: 270)
     private var collapseWorkItem: DispatchWorkItem?
@@ -54,6 +55,7 @@ final class DynamicAirPanelController {
                 music: music,
                 downloads: downloads,
                 alerts: alerts,
+                notificationMirror: notificationMirror,
                 onHoverChanged: { [weak self] in self?.handleHover($0) },
                 onExpansionToggle: { [weak self] in self?.toggleExpanded() },
                 onPinToggle: { [weak self] in self?.togglePin() }
