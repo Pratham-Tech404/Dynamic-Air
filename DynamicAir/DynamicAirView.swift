@@ -245,10 +245,19 @@ struct DynamicAirView: View {
     private var musicActivity: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.white.opacity(0.10))
-                    .frame(width: 48, height: 48)
-                    .overlay(Image(systemName: "music.note").font(.system(size: 19)).foregroundStyle(.white.opacity(0.8)))
+                Group {
+                    if let data = music.nowPlaying?.artworkData, let artwork = NSImage(data: data) {
+                        Image(nsImage: artwork)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(.white.opacity(0.10))
+                            .overlay(Image(systemName: "music.note").font(.system(size: 19)).foregroundStyle(.white.opacity(0.8)))
+                    }
+                }
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(music.nowPlaying?.title ?? "Nothing playing")
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
