@@ -54,14 +54,17 @@ final class MusicActivity: ObservableObject {
 
     private func query(app: String, completion: @escaping (NowPlaying?) -> Void) {
         let script = """
-        if application "\(app)" is running then
-            tell application "\(app)"
-                set playbackState to (player state as string)
-                if (count of tracks) is 0 then return "EMPTY"
-                set trackName to name of current track
-                set trackArtist to artist of current track
-                set trackAlbum to album of current track
-                return playbackState & "¦" & trackName & "¦" & trackArtist & "¦" & trackAlbum
+        if application "\\(app)" is running then
+            tell application "\\(app)"
+                try
+                    set playbackState to (player state as string)
+                    set trackName to name of current track
+                    set trackArtist to artist of current track
+                    set trackAlbum to album of current track
+                    return playbackState & "¦" & trackName & "¦" & trackArtist & "¦" & trackAlbum
+                on error
+                    return "EMPTY"
+                end try
             end tell
         else
             return "NOT_RUNNING"
