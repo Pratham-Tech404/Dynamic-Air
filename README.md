@@ -23,7 +23,7 @@ To prepare the bundled helper, install CMake and run:
 
 ```sh
 brew install cmake
-./Scripts/prepare-mediaremote-adapter.sh
+bash Scripts/prepare-mediaremote-adapter.sh
 ```
 
 The script downloads a pinned upstream revision, builds a universal framework and test client, and copies the helper resources into `Vendor/MediaRemoteAdapter`. The upstream source and its BSD 3-Clause license are kept separate from Dynamic Air's own code.
@@ -47,7 +47,7 @@ Download monitoring is limited to the folder the user selects. It cannot reliabl
 brew install xcodegen cmake
 git clone https://github.com/Pratham-Tech404/Dynamic-Air.git
 cd Dynamic-Air
-./Scripts/prepare-mediaremote-adapter.sh
+bash Scripts/prepare-mediaremote-adapter.sh
 xcodegen generate
 open DynamicAir.xcodeproj
 ```
