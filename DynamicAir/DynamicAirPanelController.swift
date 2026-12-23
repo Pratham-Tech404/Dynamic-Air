@@ -19,6 +19,7 @@ final class DynamicAirPanelController {
     private var collapseWorkItem: DispatchWorkItem?
     private var isHovering = false
     private var screenObserver: NSObjectProtocol?
+    private var timerMonitor: Timer?
 
     init() {
         panel = DynamicAirPanel(
@@ -37,6 +38,16 @@ final class DynamicAirPanelController {
         panel.isMovableByWindowBackground = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         downloads.restoreFolder()
+        timerMonitor = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.state.isTimerRunning else { return }
+                let wasRunning = self.state.isTimerRunning
+                self.state.synchroniseTimer(at: .now)
+                if wasRunning && !self.state.isTimerRunning {
+                    self.alerts.add("Timer complete", detail: "Your Dynamic Air focus timer has finished.")
+                }
+            }
+        }
         panel.contentView = NSHostingView(
             rootView: DynamicAirView(
                 state: state,
