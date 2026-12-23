@@ -175,13 +175,6 @@ struct DynamicAirView: View {
                         Text(clockString(state.remainingTime(at: context.date)))
                             .font(.system(size: 29, weight: .medium, design: .rounded))
                             .monospacedDigit().foregroundStyle(.white)
-                            .onChange(of: context.date) { date in
-                                let wasRunning = state.isTimerRunning
-                                state.synchroniseTimer(at: date)
-                                if wasRunning && !state.isTimerRunning {
-                                    alerts.add("Timer complete", detail: "Your Dynamic Air focus timer has finished.")
-                                }
-                            }
                     }
                 }
                 Spacer()
