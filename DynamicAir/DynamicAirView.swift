@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 
+@MainActor
 struct DynamicAirView: View {
     @ObservedObject var state: DynamicAirState
     let onHoverChanged: (Bool) -> Void
