@@ -124,11 +124,13 @@ final class DownloadActivity: ObservableObject {
     @Published private(set) var folderName = "No folder selected"
     @Published private(set) var permissionGranted = false
     @Published private(set) var message = "Choose a folder to monitor downloads."
+    @Published private(set) var completedNotice = ""
 
     private var folderURL: URL?
     private var timer: Timer?
     private var previousSizes: [String: Int64] = [:]
     private var knownFiles = Set<String>()
+    private var growingFiles = Set<String>()
 
     init() {
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -152,6 +154,7 @@ final class DownloadActivity: ObservableObject {
         UserDefaults.standard.set(url.path, forKey: "DynamicAir.DownloadFolderPath")
         previousSizes.removeAll()
         knownFiles.removeAll()
+        growingFiles.removeAll()
         scan()
     }
 
@@ -190,8 +193,14 @@ final class DownloadActivity: ObservableObject {
                 let partialSuffixes = [".crdownload", ".download", ".part", ".partial", ".opdownload", ".tmp"]
                 let isPartial = partialSuffixes.contains(where: { lower.hasSuffix($0) })
                 let wasKnown = knownFiles.contains(key)
-                let wasGrowing = previousSizes[key].map { size > $0 } ?? false
-                let isActive = isPartial || wasGrowing
+                let wasGrowing = growingFiles.contains(key)
+                let hasGrown = previousSizes[key].map { size > $0 } ?? false
+                if hasGrown { growingFiles.insert(key) }
+                if wasGrowing && !hasGrown && !isPartial {
+                    completedNotice = name
+                    growingFiles.remove(key)
+                }
+                let isActive = isPartial || hasGrown || wasGrowing
 
                 nextSizes[key] = size
                 nextKnown.insert(key)
@@ -210,6 +219,7 @@ final class DownloadActivity: ObservableObject {
 
             previousSizes = nextSizes
             knownFiles = nextKnown
+            growingFiles = growingFiles.intersection(nextKnown)
             items = found.sorted { $0.modified > $1.modified }.prefix(8).map { $0 }
             message = items.isEmpty ? "No files found in this folder yet." : "Monitoring \(folderName)"
         } catch {
