@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import QuartzCore
 
 final class DynamicAirPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -9,9 +10,9 @@ final class DynamicAirPanel: NSPanel {
 @MainActor
 final class DynamicAirPanelController {
     private let panel: DynamicAirPanel
+    private let state = DynamicAirState()
     private let compactSize = NSSize(width: 190, height: 44)
     private let expandedSize = NSSize(width: 360, height: 154)
-    private var isExpanded = false
 
     init() {
         panel = DynamicAirPanel(
@@ -30,7 +31,7 @@ final class DynamicAirPanelController {
         panel.isMovable = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = NSHostingView(
-            rootView: DynamicAirView { [weak self] expanded in
+            rootView: DynamicAirView(state: state) { [weak self] expanded in
                 self?.setExpanded(expanded)
             }
         )
@@ -43,13 +44,14 @@ final class DynamicAirPanelController {
     }
 
     func toggle() {
-        setExpanded(!isExpanded)
+        setExpanded(!state.isExpanded)
         panel.orderFrontRegardless()
     }
 
     private func setExpanded(_ expanded: Bool) {
-        guard isExpanded != expanded else { return }
-        isExpanded = expanded
+        guard state.isExpanded != expanded else { return }
+        state.isExpanded = expanded
+
         let size = expanded ? expandedSize : compactSize
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.22
@@ -69,4 +71,8 @@ final class DynamicAirPanelController {
         let y = screenFrame.maxY - size.height - 7
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
+}
+
+final class DynamicAirState: ObservableObject {
+    @Published var isExpanded = false
 }
